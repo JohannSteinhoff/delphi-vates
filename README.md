@@ -1,7 +1,9 @@
 # Delphi Vates
 
-**One dashboard for what the prediction markets believe.** Delphi Vates
-aggregates public prediction-market data from
+**One dashboard for what the prediction markets believe.**
+**Live at [delphi-vates.web.app](https://delphi-vates.web.app).**
+
+Delphi Vates aggregates public prediction-market data from
 [Kalshi](https://kalshi.com), [Polymarket](https://polymarket.com), and
 [Manifold](https://manifold.markets) into a single probability dashboard —
 the same real-world question, priced side by side, with the cross-platform
@@ -27,10 +29,18 @@ but the interesting signal lives *between* platforms:
 ## How it works
 
 ```
-Kalshi ─┐
-Polymarket ─┼─→ normalizers (pure functions) ─→ one snapshot shape ─→ dashboard
-Manifold ─┘      {platform, probability, volume, fetchedAt}
+                 GitHub Actions cron (every 15 min)
+Kalshi ─┐                      │
+Polymarket ─┼─→ normalizers (pure functions) ─→ Firestore ─→ dashboard
+Manifold ─┘    {platform, probability, volume,   questions/{qid}: latest, spread, move24h
+                fetchedAt}                       questions/{qid}/snapshots: history
 ```
+
+The poller (`scripts/poll.mjs`) and the browser share the exact same
+fetch + normalize modules — only the API base URLs differ. In dev the
+dashboard fetches live through the Vite proxy; in production it reads the
+poller's Firestore snapshots (public-read, admin-only writes — see
+`firestore.rules`).
 
 - **Curated question mapping.** There are no shared IDs across platforms —
   "Will Spain win the 2026 World Cup?" is a Kalshi market ticker, one
@@ -48,27 +58,31 @@ Manifold ─┘      {platform, probability, volume, fetchedAt}
   Polymarket nests JSON-encoded strings inside JSON; Manifold is a plain
   float but play-money.
 - **Dev proxy.** Kalshi rejects any request carrying a browser `Origin`
-  header, so the dev server proxies all platform APIs (`vite.config.js`).
-  In production, a scheduled poller will write snapshots to Firestore and
-  the frontend will read those instead *(next up)*.
+  header, so the dev server proxies all platform APIs (`vite.config.js`)
+  and production data always flows through the server-side poller.
 
 ## Stack
 
-Vanilla JS (ES modules) + Vite, Vitest for tests. Firebase (Firestore,
-Hosting, Auth) and a scheduled poller are next on the roadmap.
+Vanilla JS (ES modules) + Vite, Vitest for tests, Firebase (Firestore +
+Hosting), GitHub Actions for the scheduled poller.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev   # dashboard with live prices at http://localhost:5173
-npm test      # normalizer unit tests
+npm run dev                     # dashboard with live prices at http://localhost:5173
+npm test                        # normalizer unit tests
+node scripts/poll.mjs --dry-run # poller: fetch + normalize, print, no writes
 ```
+
+The scheduled poller needs a `FIREBASE_SERVICE_ACCOUNT` repo secret
+(Firebase console → Project settings → Service accounts → *Generate new
+private key* → paste the JSON into GitHub → Settings → Secrets → Actions).
 
 ## Roadmap
 
 - [x] Live dashboard with curated cross-platform questions
-- [ ] Scheduled poller → Firestore snapshots (GitHub Actions cron)
+- [x] Poller → Firestore snapshots (GitHub Actions cron every 15 min)
 - [ ] Per-question history charts (backfilled from platform history APIs)
 - [ ] Watchlists + movement alerts (Google sign-in)
 - [ ] Admin page for question curation

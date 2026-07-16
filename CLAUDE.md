@@ -16,8 +16,29 @@ platforms (Vitest, 14 tests on captured fixtures in `tests/fixtures/`),
 spread badges / category filters / sorting, README with screenshot.
 Verified rendering real numbers in headless Edge.
 
-Next up (build order): poller → Firestore (GitHub Actions cron), history
-charts, watchlists/alerts, admin curation page.
+Firebase milestone DONE (2026-07-16): **deployed at
+https://delphi-vates.web.app**, reading Firestore. Firestore rules deployed
+(public read on questions, admin-only writes, users/{uid} owner-only);
+data seeded once via REST during a brief open-rules window (bootstrap
+script deleted after use). Poller `scripts/poll.mjs` (shares fetchers with
+the browser; `--dry-run` works) + `.github/workflows/poll.yml` cron every
+15 min. Windows Firebase CLI is logged in — run it as
+`cmd.exe /c "firebase ..."` (the .cmd shim breaks under bash).
+
+**BLOCKED on Johann**: the Actions poller needs the
+`FIREBASE_SERVICE_ACCOUNT` repo secret (Firebase console → Project
+settings → Service accounts → Generate new private key → GitHub repo →
+Settings → Secrets → Actions). Until then Firestore data is the seed
+snapshot from 2026-07-16 and `move24h` stays null.
+
+Data model note: snapshots are one doc per question per poll run —
+`questions/{qid}/snapshots/{auto}: {at, platforms: {kalshi: {p, vol24h},…}}`
+(diverges from the brief's per-platform sketch; avoids composite indexes
+for the move24h lookback query and cuts writes 3×).
+
+Next up (build order): history charts (backfill from Kalshi candlesticks +
+Polymarket prices-history), watchlists/alerts (Google sign-in is enabled
+in Firebase console), admin curation page.
 
 ### Verified environment quirks (this machine)
 

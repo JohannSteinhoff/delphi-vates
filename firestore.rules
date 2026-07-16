@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Curated questions + market snapshots: public read, written only by
+    // the poller through the Admin SDK (which bypasses rules).
+    match /questions/{questionId} {
+      allow read: if true;
+      allow write: if false;
+
+      match /snapshots/{snapshotId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // Watchlists / alert settings: each user owns exactly their own doc.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

@@ -1,7 +1,8 @@
 import './style.css';
 import questions from './data/questions.json';
-import { fetchQuestionSnapshots, PLATFORM_LABELS } from './lib/api.js';
-import { spreadPoints, formatPercent } from './lib/aggregate.js';
+import { PLATFORM_LABELS } from './lib/fetchers.js';
+import { loadQuestionCards } from './lib/store.js';
+import { formatPercent } from './lib/aggregate.js';
 
 const SPREAD_BADGE_THRESHOLD = 2; // points of cross-platform disagreement
 
@@ -168,20 +169,16 @@ async function main() {
 
   renderControls(controls, grid);
 
-  const cards = await Promise.all(
-    questions.map(async (question) => {
-      const snapshots = await fetchQuestionSnapshots(question);
-      return {
-        question,
-        snapshots,
-        spread: spreadPoints(snapshots),
-        volume24h: snapshots.reduce((sum, s) => sum + (s.volume24h ?? 0), 0),
-      };
-    }),
-  );
+  const { cards, source } = await loadQuestionCards();
 
   state.cards = cards;
-  updated.textContent = `updated ${new Date().toLocaleTimeString()}`;
+  const fetchedAt = cards
+    .flatMap((c) => c.snapshots.map((s) => s.fetchedAt))
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+  const at = fetchedAt ? new Date(fetchedAt) : new Date();
+  updated.textContent = `updated ${at.toLocaleTimeString()} · ${source === 'firestore' ? 'Firestore' : 'live APIs'}`;
   renderGrid(grid);
 }
 
