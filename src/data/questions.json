@@ -1,0 +1,94 @@
+[
+  {
+    "id": "spain-world-cup-2026",
+    "title": "Will Spain win the 2026 World Cup?",
+    "category": "sports",
+    "sources": {
+      "kalshi": {
+        "seriesTicker": "KXMENWORLDCUP",
+        "marketTicker": "KXMENWORLDCUP-26-ES"
+      },
+      "polymarket": {
+        "eventSlug": "world-cup-winner",
+        "marketId": "558934",
+        "clobTokenIdYes": "4394372887385518214471608448209527405727552777602031099972143344338178308080"
+      },
+      "manifold": {
+        "contractId": "QUc6ALgEuO"
+      }
+    }
+  },
+  {
+    "id": "argentina-world-cup-2026",
+    "title": "Will Argentina win the 2026 World Cup?",
+    "category": "sports",
+    "sources": {
+      "kalshi": {
+        "seriesTicker": "KXMENWORLDCUP",
+        "marketTicker": "KXMENWORLDCUP-26-AR"
+      },
+      "polymarket": {
+        "eventSlug": "world-cup-winner",
+        "marketId": "558938",
+        "clobTokenIdYes": "18812649149814341758733697580460697418474693998558159483117100240528657629879"
+      },
+      "manifold": {
+        "contractId": "QBF6oIt8FdUqw9vKIESb"
+      }
+    }
+  },
+  {
+    "id": "fed-hold-july-2026",
+    "title": "Will the Fed hold rates steady at the July 2026 meeting?",
+    "category": "economics",
+    "sources": {
+      "kalshi": {
+        "seriesTicker": "KXFEDDECISION",
+        "marketTicker": "KXFEDDECISION-26JUL-H0"
+      },
+      "polymarket": {
+        "eventSlug": "fed-decision-in-july-181",
+        "marketId": "1654958",
+        "clobTokenIdYes": "111604417349377875799825956621596386269673370070912696668140891647145772186047"
+      },
+      "manifold": {
+        "contractId": "6LtPIZQcRQ",
+        "invert": true
+      }
+    }
+  },
+  {
+    "id": "newsom-dem-nominee-2028",
+    "title": "Will Gavin Newsom be the 2028 Democratic presidential nominee?",
+    "category": "politics",
+    "sources": {
+      "kalshi": {
+        "seriesTicker": "KXPRESNOMD",
+        "marketTicker": "KXPRESNOMD-28-GN"
+      },
+      "polymarket": {
+        "eventSlug": "democratic-presidential-nominee-2028",
+        "marketId": "559652",
+        "clobTokenIdYes": "54533043819946592547517511176940999955633860128497669742211153063842200957669"
+      },
+      "manifold": {
+        "contractId": "vrDkEvmgqw1VcmU4OgYF"
+      }
+    }
+  },
+  {
+    "id": "gpt6-released-2026",
+    "title": "Will GPT-6 be released by the end of 2026?",
+    "category": "tech",
+    "sources": {
+      "polymarket": {
+        "eventSlug": "gpt-6-released-by",
+        "marketId": "676829",
+        "clobTokenIdYes": "31198084272932352525926802046358262783522244061752464952508587771194866686492"
+      },
+      "manifold": {
+        "contractId": "6t5g9tqzs9"
+      }
+    }
+  }
+]
