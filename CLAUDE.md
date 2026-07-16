@@ -25,19 +25,37 @@ the browser; `--dry-run` works) + `.github/workflows/poll.yml` cron every
 15 min. Windows Firebase CLI is logged in — run it as
 `cmd.exe /c "firebase ..."` (the .cmd shim breaks under bash).
 
-**BLOCKED on Johann**: the Actions poller needs the
-`FIREBASE_SERVICE_ACCOUNT` repo secret (Firebase console → Project
-settings → Service accounts → Generate new private key → GitHub repo →
-Settings → Secrets → Actions). Until then Firestore data is the seed
-snapshot from 2026-07-16 and `move24h` stays null.
+`FIREBASE_SERVICE_ACCOUNT` repo secret added by Johann 2026-07-16 —
+poller cron is green and writing every 15 min (verified via manual
+dispatch + Firestore timestamps).
+
+History milestone DONE (2026-07-16): backfill + charts, deployed.
+- `src/lib/history.js`: normalizers/fetchers for Kalshi daily candlesticks
+  + Polymarket prices-history (fixtures in `tests/fixtures/`, 9 tests).
+  Kalshi no-trade candles have no `price.close_dollars` — only
+  `price.previous_dollars`; the normalizer falls back to it.
+- `scripts/backfill.mjs` (+ `--dry-run`) writes daily points as
+  `snapshots/bf-YYYY-MM-DD` (idempotent set(), `backfill: true` flag) via
+  `.github/workflows/backfill.yml` (workflow_dispatch, shares the poller's
+  concurrency group). Ran successfully 2026-07-16: ~1,600 days across the
+  5 questions (Spain now has 382 snapshot docs). Backfill also gives the
+  poller's move24h lookback data immediately.
+- Chart: dependency-free SVG (`src/lib/chart.js`) in a card-click overlay
+  (`src/lib/detail.js`) — crosshair + all-series tooltip, arrow-key
+  stepping, 1M/3M/All ranges, `#q=<id>` deep links. Palette validated with
+  the dataviz skill's checker (light-mode manifold pink is <3:1 contrast —
+  relief = legend value labels; don't drop them).
+- Manifold has no cheap history endpoint — its line accumulates from
+  poller snapshots only (starts 2026-07-16).
+- Headless-Edge note: Firestore's WebChannel needs a huge
+  `--virtual-time-budget` (300000 worked; 25–60k screenshots mid-load).
 
 Data model note: snapshots are one doc per question per poll run —
 `questions/{qid}/snapshots/{auto}: {at, platforms: {kalshi: {p, vol24h},…}}`
 (diverges from the brief's per-platform sketch; avoids composite indexes
 for the move24h lookback query and cuts writes 3×).
 
-Next up (build order): history charts (backfill from Kalshi candlesticks +
-Polymarket prices-history), watchlists/alerts (Google sign-in is enabled
+Next up (build order): watchlists/alerts (Google sign-in is enabled
 in Firebase console), admin curation page.
 
 ### Verified environment quirks (this machine)

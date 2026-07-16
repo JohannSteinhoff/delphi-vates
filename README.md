@@ -22,9 +22,12 @@ but the interesting signal lives *between* platforms:
 - **Movement alerts** *(planned)* — big probability swings precede news
   coverage. Polymarket had Spain to win the World Cup at 21% on July 14 and
   58% on July 15, after their semifinal win.
-- **History with context** *(planned)* — normalized time-series charts for
-  people who want to *read* probabilities, not trade. A weather app for
-  world events.
+- **History with context** — normalized time-series charts for people who
+  want to *read* probabilities, not trade. A weather app for world events.
+  Click any card for a year of cross-platform history — Spain's semifinal
+  jump is right there at the edge of the chart:
+
+![Per-question history chart](docs/chart.png)
 
 ## How it works
 
@@ -60,6 +63,15 @@ poller's Firestore snapshots (public-read, admin-only writes — see
 - **Dev proxy.** Kalshi rejects any request carrying a browser `Origin`
   header, so the dev server proxies all platform APIs (`vite.config.js`)
   and production data always flows through the server-side poller.
+- **History backfill.** Waiting for our own snapshots to accumulate would
+  mean months of empty charts, so `scripts/backfill.mjs` (run manually via
+  a `workflow_dispatch` action) pulls each platform's own history — Kalshi
+  daily candlesticks, Polymarket `prices-history` — and writes daily points
+  into the same snapshots collection under deterministic `bf-YYYY-MM-DD`
+  doc IDs, so re-runs are idempotent. Manifold has no cheap history
+  endpoint; its line simply starts when polling began. The chart itself is
+  dependency-free SVG: crosshair + all-series tooltip, keyboard stepping,
+  and `#q=<id>` deep links.
 
 ## Stack
 
@@ -73,6 +85,7 @@ npm install
 npm run dev                     # dashboard with live prices at http://localhost:5173
 npm test                        # normalizer unit tests
 node scripts/poll.mjs --dry-run # poller: fetch + normalize, print, no writes
+node scripts/backfill.mjs --dry-run # history backfill: fetch + bucket, print, no writes
 ```
 
 The scheduled poller needs a `FIREBASE_SERVICE_ACCOUNT` repo secret
@@ -83,7 +96,7 @@ private key* → paste the JSON into GitHub → Settings → Secrets → Actions
 
 - [x] Live dashboard with curated cross-platform questions
 - [x] Poller → Firestore snapshots (GitHub Actions cron every 15 min)
-- [ ] Per-question history charts (backfilled from platform history APIs)
+- [x] Per-question history charts (backfilled from platform history APIs)
 - [ ] Watchlists + movement alerts (Google sign-in)
 - [ ] Admin page for question curation
 
