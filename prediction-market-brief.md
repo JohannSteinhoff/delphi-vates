@@ -1,0 +1,183 @@
+# Project Brief: Prediction Market Aggregator
+
+> Give this file to the Claude agent in the new project folder (rename it to
+> `CLAUDE.md` so it's loaded automatically). It contains the full project
+> concept, verified API research, and MVP scope. API facts were verified by
+> live testing on **2026-07-16** — re-verify shapes before relying on them.
+
+## What we're building
+
+A web app that aggregates **public prediction-market data** (Kalshi,
+Polymarket, Manifold, optionally Metaculus) into a single "probability
+dashboard" for real-world events. Working name: pick one with the user
+(ideas: Oddsight, Spread, Consensus — not decided yet).
+
+A prettier mirror of Kalshi would be worthless — Kalshi already shows its own
+probabilities. The value is exactly the things no single platform will build:
+
+1. **Cross-platform comparison** — the same question is priced differently on
+   different platforms. Show one card per question with each platform's
+   probability and highlight the spread. (Verified real example: on
+   2026-07-16 "Spain wins the 2026 World Cup" was **58.2% on Kalshi vs
+   57.95% on Polymarket**, Argentina 42.7% vs 41.6%.)
+2. **Movement alerts** — "notify me when this question moves >X points in
+   24h". Big probability swings precede news coverage. (Verified example:
+   Polymarket had Spain at 21% on Jul 14 → 58% on Jul 15 after their
+   semifinal win — exactly the event an alert would catch.)
+3. **History with context** — normalized time-series charts comparing
+   platforms over time, framed for people who want to *read* probabilities,
+   not trade ("a weather app for world events").
+
+## Who it's for / why it exists
+
+The developer (Johann Steinhoff, github.com/JohannSteinhoff) is a recent CS
+grad building a portfolio-grade project. Goals, in priority order:
+
+1. **Engineering signal for interviews**: scheduled data ingestion,
+   normalizing messy heterogeneous APIs, time-series storage, charts,
+   alerting. This complements his existing product-focused project (Tender,
+   a recipe app — vanilla JS + Vite + Firebase + Vitest, ~100 commits).
+2. Deployed at a real URL with a strong README (screenshots, live link).
+3. Real users are a bonus, not the primary goal.
+
+Tech preferences (match his experience, don't introduce a big framework
+without asking): **vanilla JS ES modules + Vite**, **Firebase** (Firestore,
+Hosting, Auth with Google sign-in, Cloud Functions or GitHub Actions cron
+for the poller), **Vitest** for tests. He is comfortable with Firestore
+security rules and admin panels.
+
+## Verified API research (tested live 2026-07-16, no auth needed for any)
+
+### Kalshi — `https://api.elections.kalshi.com/trade-api/v2`
+
+- `GET /events?limit=&status=open&with_nested_markets=true` — events with
+  nested markets. `GET /markets?event_ticker=KXMENWORLDCUP-26&status=open`
+  — markets for one event.
+- **Gotcha:** prices are dollar *strings* in `*_dollars` fields
+  (`"last_price_dollars": "0.5820"`, `yes_bid_dollars`, `yes_ask_dollars`).
+  Older docs/tutorials show integer cents — do not trust old example code.
+  Volumes are strings in `volume_fp` / `volume_24h_fp`.
+- History: `GET /series/{SERIES}/markets/{TICKER}/candlesticks?start_ts=&end_ts=&period_interval=1440`
+  (interval in minutes; 1440 = daily). Series ticker is the market ticker's
+  prefix (market `KXMENWORLDCUP-26-ES` → series `KXMENWORLDCUP`). Returns
+  OHLC (`price.close_dollars` etc.), plus `yes_bid`/`yes_ask` OHLC and
+  volume. Candles for markets with no trades have `null` prices.
+- Market `status` values seen: `open`, `finalized`. Multivariate/parlay
+  markets exist (`mve_*` fields) — **filter them out**, they're noise.
+
+### Polymarket — two public APIs
+
+- Gamma: `https://gamma-api.polymarket.com/events?limit=&active=true&closed=false&order=volume24hr&ascending=false`
+  — events with nested `markets`. Also `/markets`.
+- **Gotcha:** some fields are JSON-encoded strings *inside* the JSON:
+  `"outcomePrices": "[\"0.5795\", \"0.4205\"]"`, same for `outcomes` and
+  `clobTokenIds`. Parse them with a second JSON parse.
+- Multi-outcome events (e.g. "World Cup Winner") are one market per outcome;
+  the outcome label lives in `groupItemTitle`, the yes-price is
+  `outcomePrices[0]`.
+- History: `https://clob.polymarket.com/prices-history?market={clobTokenId}&interval=1m&fidelity=1440`
+  — `clobTokenId` is the first element of the market's parsed `clobTokenIds`.
+  `fidelity` is in minutes. Returns `{history: [{t: unixSeconds, p: prob}]}`.
+  Clean and generous.
+
+### Manifold — `https://api.manifold.markets/v0`
+
+- `GET /v0/markets?limit=` — simplest API of the three: `question`,
+  `probability` (plain float), `outcomeType` (use `BINARY`; skip `POLL`
+  etc.), `volume`, `url`. Play-money, so treat as a third opinion rather
+  than real odds. Bet history via `/v0/bets?contractId=`.
+
+### Metaculus
+
+- Not yet tested. Known-public API, forecaster crowd (a different signal
+  type than betting markets). Investigate `metaculus.com/api2/` — optional,
+  fine to skip for MVP.
+
+### Etiquette / legal (non-negotiable)
+
+- Read-only public APIs only, no scraping. Poll politely (top ~100 markets
+  every 5 min is fine; hourly for history backfill). Cache aggressively.
+- Check each platform's current ToS before launch; attribute and deep-link
+  every data point back to its source platform.
+- Footer disclaimer: informational only, not financial advice, no
+  affiliation with the platforms.
+
+## The one hard problem — and how to scope it
+
+**There are no shared IDs across platforms.** Kalshi says "Will the England
+win the 2026 Men's World Cup?" (typo theirs); Polymarket has event "World
+Cup Winner" with outcome "England". Automatic matching is entity resolution
+and will misfire.
+
+**MVP decision (already made, don't relitigate): do NOT auto-match.** Use a
+hand-curated mapping table — a `questions` collection where each doc pins
+the exact Kalshi ticker, Polymarket clobTokenId/slug, and Manifold id for
+one real-world question, curated via a small admin page (Johann built one
+for Tender) or a checked-in JSON file. ~30–50 well-chosen questions across
+politics/sports/econ/tech beats thousands of noisy auto-matches.
+Auto-matching (fuzzy title similarity or embeddings, human-confirmed) is a
+v2 feature and a great README "future work" section.
+
+## MVP scope, in build order
+
+1. **Poller**: scheduled job (GitHub Actions cron is free and
+   interview-visible; Cloud Function also fine) fetching all curated
+   questions from the 3 platforms → normalize to
+   `{questionId, platform, probability, volume, fetchedAt}` → write to
+   Firestore: current snapshot on the question doc + append to a
+   `snapshots` subcollection for history.
+2. **Curation**: `questions` schema + seed data (World Cup, Fed rates,
+   elections, notable tech/AI questions — whatever's live when building)
+   + admin page behind Firebase Auth (allowlist Johann's UID).
+3. **Dashboard**: cards per question — one probability per platform, spread
+   badge when platforms disagree by >2pts, category filters, sort by
+   volume/spread/movement. Deep links to each platform.
+4. **Charts**: per-question history page. Backfill from the platforms'
+   own history endpoints (Kalshi candlesticks, Polymarket prices-history)
+   rather than waiting for own snapshots to accumulate.
+5. **Alerts/watchlist**: Google sign-in, star questions, "alert me if it
+   moves >X points in 24h". Simplest reliable channel first (email via a
+   Firebase extension, or FCM push). Movement detection runs in the poller.
+6. **Polish for portfolio**: README with screenshots + architecture
+   diagram, live Firebase Hosting URL, Vitest tests on the normalizers
+   (pure functions — easy wins), and honest notes on the matching problem.
+
+Non-goals for MVP: trading/execution, accounts beyond watchlists, automatic
+question matching, scraping, mobile apps.
+
+## Data model sketch (Firestore)
+
+```
+questions/{qid}:
+  title, category, tags[]
+  sources: {
+    kalshi:     { seriesTicker, marketTicker },
+    polymarket: { eventSlug, marketId, clobTokenIdYes },
+    manifold:   { contractId },
+  }
+  latest: { kalshi: {p, vol, at}, polymarket: {...}, manifold: {...} }
+  spread, move24h            # denormalized for sorting/alerting
+
+questions/{qid}/snapshots/{auto}:
+  platform, p, vol, at       # append-only; TTL/aggregate old ones later
+
+users/{uid}: watchlist[], alertThreshold
+```
+
+Security rules: public read on `questions`; writes only from the poller
+(Admin SDK) ; `users/{uid}` read/write only by that uid — same pattern as
+Tender.
+
+## Working style notes for the agent
+
+- Verify the API responses yourself before building parsers — shapes above
+  were true on 2026-07-16 but these platforms iterate fast.
+- Normalizers should be pure functions with Vitest tests using captured
+  real JSON fixtures.
+- Keep the frontend framework-free unless Johann asks otherwise.
+- Set up the GitHub repo early and commit incrementally; Johann's GitHub
+  credentials are cached via Windows Git Credential Manager (git push works;
+  for API calls, `git credential fill` can supply the token).
+- Ship something viewable fast: hardcode 5 World Cup/topical questions,
+  get the dashboard rendering real live numbers on day one, then build
+  the poller/history/alerts behind it.
