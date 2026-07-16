@@ -19,12 +19,14 @@ export const PLATFORM_LABELS = {
 export const LIVE_BASES = {
   kalshi: 'https://api.elections.kalshi.com/trade-api/v2',
   gamma: 'https://gamma-api.polymarket.com',
+  clob: 'https://clob.polymarket.com',
   manifold: 'https://api.manifold.markets',
 };
 
 export const PROXY_BASES = {
   kalshi: '/api/kalshi',
   gamma: '/api/gamma',
+  clob: '/api/clob',
   manifold: '/api/manifold',
 };
 

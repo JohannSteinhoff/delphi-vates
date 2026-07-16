@@ -5,10 +5,11 @@
 // directly (Polymarket/Manifold allow CORS; Kalshi rows will show as
 // unavailable — it rejects browser-origin requests).
 
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import questions from '../data/questions.json';
 import { db } from './firebase.js';
 import { createClient, LIVE_BASES, PROXY_BASES, PLATFORM_ORDER } from './fetchers.js';
+import { createHistoryClient } from './history.js';
 import { spreadPoints } from './aggregate.js';
 
 function totalVolume24h(snapshots) {
@@ -44,7 +45,12 @@ function cardFromDoc(doc) {
     fetchedAt: latest[p].at ?? null,
   }));
   return {
-    question: { id: doc.id, title: data.title, category: data.category },
+    question: {
+      id: doc.id,
+      title: data.title,
+      category: data.category,
+      sources: data.sources ?? {},
+    },
     snapshots,
     spread: data.spread ?? spreadPoints(snapshots),
     volume24h: totalVolume24h(snapshots),
@@ -61,4 +67,40 @@ export async function loadQuestionCards() {
     console.warn('Firestore unavailable, falling back to live APIs', err);
   }
   return loadLive(LIVE_BASES);
+}
+
+// Snapshot docs {at, platforms: {kalshi: {p},…}} → {platform: [{t, p}]}.
+function seriesFromSnapshots(docs) {
+  const series = {};
+  for (const doc of docs) {
+    const { at, platforms = {} } = doc.data();
+    const t = Date.parse(at);
+    if (!Number.isFinite(t)) continue;
+    for (const [platform, snap] of Object.entries(platforms)) {
+      if (snap?.p == null) continue;
+      (series[platform] ??= []).push({ t, p: snap.p });
+    }
+  }
+  for (const points of Object.values(series)) points.sort((a, b) => a.t - b.t);
+  return series;
+}
+
+// History for the detail chart: {platform: [{t, p}]}.
+// Dev: platform history endpoints through the Vite proxy (freshest, no
+// Firestore). Prod: the snapshots subcollection — daily backfill points plus
+// the poller's 15-minute appends — falling back to live endpoints if empty
+// (Kalshi rejects browser-origin requests, so that line may be missing).
+export async function loadQuestionHistory(question) {
+  if (import.meta.env.DEV) {
+    return createHistoryClient(PROXY_BASES).fetchQuestionHistory(question);
+  }
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'questions', question.id, 'snapshots'), orderBy('at')),
+    );
+    if (!snap.empty) return seriesFromSnapshots(snap.docs);
+  } catch (err) {
+    console.warn('Firestore history unavailable, falling back to live APIs', err);
+  }
+  return createHistoryClient(LIVE_BASES).fetchQuestionHistory(question);
 }

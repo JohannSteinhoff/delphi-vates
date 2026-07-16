@@ -3,6 +3,7 @@ import questions from './data/questions.json';
 import { PLATFORM_LABELS } from './lib/fetchers.js';
 import { loadQuestionCards } from './lib/store.js';
 import { formatPercent } from './lib/aggregate.js';
+import { openQuestionDetail } from './lib/detail.js';
 
 const SPREAD_BADGE_THRESHOLD = 2; // points of cross-platform disagreement
 
@@ -61,6 +62,18 @@ function renderRow(snapshot) {
 
 function renderCard({ question, snapshots, spread }) {
   const card = el('article', 'card');
+
+  // The whole card opens the history chart; platform links still deep-link.
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', `${question.title} — probability history`);
+  const open = () => openQuestionDetail(question);
+  card.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) open();
+  });
+  card.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target === card) open();
+  });
 
   const head = el('div', 'card-head');
   head.append(el('h2', null, question.title));
@@ -180,6 +193,11 @@ async function main() {
   const at = fetchedAt ? new Date(fetchedAt) : new Date();
   updated.textContent = `updated ${at.toLocaleTimeString()} · ${source === 'firestore' ? 'Firestore' : 'live APIs'}`;
   renderGrid(grid);
+
+  // #q=<id> deep-links straight into a question's history chart.
+  const qid = new URLSearchParams(window.location.hash.slice(1)).get('q');
+  const linked = cards.find((c) => c.question.id === qid);
+  if (linked) openQuestionDetail(linked.question);
 }
 
 main();
