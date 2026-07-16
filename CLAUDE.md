@@ -1,16 +1,52 @@
-# Project Brief: Prediction Market Aggregator
+# Delphi Vates — Prediction Market Aggregator
 
-> Give this file to the Claude agent in the new project folder (rename it to
-> `CLAUDE.md` so it's loaded automatically). It contains the full project
-> concept, verified API research, and MVP scope. API facts were verified by
-> live testing on **2026-07-16** — re-verify shapes before relying on them.
+> Project brief + live status. API facts were verified by live testing on
+> **2026-07-16** — re-verify shapes before relying on them.
+
+## Status (updated 2026-07-16)
+
+**Name: Delphi Vates** (Johann's pick). Repo:
+https://github.com/JohannSteinhoff/delphi-vates (public, push works via
+Windows Git Credential Manager; `git credential fill` supplies the token
+for API calls — verified).
+
+Day-one milestone DONE: Vite scaffold, pure normalizers for all three
+platforms (Vitest, 14 tests on captured fixtures in `tests/fixtures/`),
+5 curated questions in `src/data/questions.json`, live dashboard with
+spread badges / category filters / sorting, README with screenshot.
+Verified rendering real numbers in headless Edge.
+
+Next up (build order): poller → Firestore (GitHub Actions cron), history
+charts, watchlists/alerts, admin curation page.
+
+### Verified environment quirks (this machine)
+
+- WSL2 (NAT mode) + project on `/mnt/c`. Node is **Windows Node via interop**:
+  use `node.exe` (bare `node` not found); `npm`/`npx` resolve to Windows npm.
+  Windows node.exe cannot read WSL-only paths like `/tmp` — pipe via stdin.
+- The Vite dev server binds on the Windows side; WSL `curl localhost` can NOT
+  reach it — probe with `powershell.exe -Command "Invoke-WebRequest ..."`.
+- Headless screenshots: `"/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+  --headless --screenshot='C:\...' --virtual-time-budget=20000 <url>` works.
+
+### API drift found on 2026-07-16 (vs. original brief)
+
+- Kalshi market `status` in responses is now `"active"` (not `"open"`),
+  though `?status=open` still works as a query param.
+- **Kalshi returns 403 to any request with an `Origin` header** — the
+  browser can never call it directly; dev proxy (vite.config.js) strips
+  Origin. Production must fetch server-side (poller).
+- Kalshi rate-limits aggressive pagination (429 after ~10 rapid pages).
+- Kalshi web deep-link format unverified (site 429s curl); currently
+  linking to `kalshi.com/markets/{seriesTicker-lowercase}` — check manually.
+- `KXGPT6` series exists but has no markets; GPT-6 question is
+  Polymarket+Manifold only (partial coverage is supported).
 
 ## What we're building
 
 A web app that aggregates **public prediction-market data** (Kalshi,
 Polymarket, Manifold, optionally Metaculus) into a single "probability
-dashboard" for real-world events. Working name: pick one with the user
-(ideas: Oddsight, Spread, Consensus — not decided yet).
+dashboard" for real-world events.
 
 A prettier mirror of Kalshi would be worthless — Kalshi already shows its own
 probabilities. The value is exactly the things no single platform will build:
