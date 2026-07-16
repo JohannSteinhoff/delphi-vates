@@ -55,6 +55,14 @@ poller's Firestore snapshots (public-read, admin-only writes — see
   resolution and will misfire — hand curation beats thousands of noisy
   auto-matches. Fuzzy/embedding-based matching with human confirmation is
   future work.
+- **Market search for curation.** The 🔍 *Find markets* overlay (or
+  `#find=<query>`) searches all three platforms at once and turns your
+  per-platform picks into a ready-to-paste `questions.json` entry with
+  every ID pinned. Manifold and Polymarket have real search APIs; Kalshi
+  has none (and blocks browser requests entirely), so search matches
+  against a compact static index of its ~12k series titles
+  (`scripts/build-kalshi-index.mjs` → `public/kalshi-series.json`) and
+  fetches the matching series' markets through the dev proxy.
 - **Normalizers as pure functions.** Each platform's quirks are contained in
   one small module (`src/lib/normalize/`), unit-tested with Vitest against
   real captured API responses. Kalshi prices are dollar *strings*;
@@ -97,8 +105,9 @@ private key* → paste the JSON into GitHub → Settings → Secrets → Actions
 - [x] Live dashboard with curated cross-platform questions
 - [x] Poller → Firestore snapshots (GitHub Actions cron every 15 min)
 - [x] Per-question history charts (backfilled from platform history APIs)
+- [x] Cross-platform market search → curated question entries
 - [ ] Watchlists + movement alerts (Google sign-in)
-- [ ] Admin page for question curation
+- [ ] Admin page for question curation (write entries to Firestore directly)
 
 ## Etiquette & disclaimer
 

@@ -55,8 +55,23 @@ Data model note: snapshots are one doc per question per poll run —
 (diverges from the brief's per-platform sketch; avoids composite indexes
 for the move24h lookback query and cuts writes 3×).
 
+Market-search milestone DONE (2026-07-16): 🔍 "Find markets" overlay
+(`src/lib/curate.js` + `src/lib/search.js`, `#find=<query>` deep link)
+searches all 3 platforms and emits a copy-paste questions.json entry from
+per-platform picks. API facts verified live: Manifold
+`/v0/search-markets?term=` works; Polymarket gamma `/public-search?q=`
+works (events with nested markets); **Kalshi has no text search** (its
+`title` param on /events is silently ignored) — search matches a static
+index of its ~12k series titles (`scripts/build-kalshi-index.mjs` →
+`public/kalshi-series.json`, ~700 KB, lazy-loaded; re-run the script
+occasionally) then fetches `markets?series_ticker=&status=open` (works;
+far-future markets come first, so sort by vol24h client-side). In prod
+browsers the Kalshi market fetch 403s → column shows a "run the dev
+server" note; Polymarket/Manifold search fully works in prod.
+
 Next up (build order): watchlists/alerts (Google sign-in is enabled
-in Firebase console), admin curation page.
+in Firebase console), admin curation page (could grow out of the search
+overlay — write entries to Firestore instead of copy-paste).
 
 ### Verified environment quirks (this machine)
 

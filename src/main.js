@@ -4,6 +4,7 @@ import { PLATFORM_LABELS } from './lib/fetchers.js';
 import { loadQuestionCards } from './lib/store.js';
 import { formatPercent } from './lib/aggregate.js';
 import { openQuestionDetail } from './lib/detail.js';
+import { openMarketSearch } from './lib/curate.js';
 
 const SPREAD_BADGE_THRESHOLD = 2; // points of cross-platform disagreement
 
@@ -129,6 +130,10 @@ function renderControls(container, grid) {
     container.append(chip);
   }
 
+  const find = el('button', 'chip find', '🔍 Find markets');
+  find.addEventListener('click', openMarketSearch);
+  container.append(find);
+
   const sortWrap = el('label', 'sort', 'Sort by');
   const select = el('select');
   for (const [value, label] of [
@@ -194,10 +199,12 @@ async function main() {
   updated.textContent = `updated ${at.toLocaleTimeString()} · ${source === 'firestore' ? 'Firestore' : 'live APIs'}`;
   renderGrid(grid);
 
-  // #q=<id> deep-links straight into a question's history chart.
-  const qid = new URLSearchParams(window.location.hash.slice(1)).get('q');
-  const linked = cards.find((c) => c.question.id === qid);
+  // #q=<id> deep-links into a question's history chart; #find=<query>
+  // opens the market search pre-filled.
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const linked = cards.find((c) => c.question.id === params.get('q'));
   if (linked) openQuestionDetail(linked.question);
+  else if (params.get('find')) openMarketSearch(params.get('find'));
 }
 
 main();
