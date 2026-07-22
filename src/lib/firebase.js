@@ -1,5 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
+import { getFunctions } from 'firebase/functions';
 
 // Public web app config — safe to commit; access is governed by
 // firestore.rules, not by this key.
@@ -15,6 +17,8 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+export const auth = getAuth(app);
+export const functions = getFunctions(app);
 
 // Analytics only where supported (browser, cookies allowed) — never fatal.
 if (typeof window !== 'undefined') {

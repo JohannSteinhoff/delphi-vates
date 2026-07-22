@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Delphi Vates — a probability dashboard aggregating prediction-market data from Kalshi, Polymarket, and Manifold",
+  "description": "Delphi Vates — practice day trading against real market prices with fake money, on any stock, ETF, or crypto symbol",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
